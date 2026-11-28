@@ -10,46 +10,52 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo 'Starting Java To-Do List pipeline'
-                echo 'Source code is available in Jenkins workspace'
+                echo 'Source code checked out from GitHub'
+            }
+        }
+
+        stage('Check Java') {
+            steps {
+                sh 'java -version'
+                sh 'javac -version'
             }
         }
 
         stage('Compile Java') {
             steps {
-                bat 'if not exist build mkdir build'
-                bat 'javac -d build src\\ToDoList.java'
+                sh 'mkdir -p build'
+                sh 'javac -d build src/ToDoList.java'
                 echo 'Java compilation successful'
             }
         }
 
         stage('Verify Compilation') {
             steps {
-                bat 'if not exist build\\todolist\\ToDoList.class exit /b 1'
+                sh 'test -f build/todolist/ToDoList.class'
                 echo 'Compiled Java class verified'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                bat 'docker build -t java-todolist:%BUILD_NUMBER% -t java-todolist:latest .'
+                sh 'docker build -t java-todolist:latest .'
             }
         }
 
         stage('Verify Docker Image') {
             steps {
-                bat 'docker image inspect java-todolist:latest'
+                sh 'docker image inspect java-todolist:latest'
             }
         }
     }
 
     post {
         success {
-            echo 'SUCCESS: Java application compiled and Docker image created!'
+            echo 'SUCCESS: Java compiled and Docker image created!'
         }
 
         failure {
-            echo 'FAILED: Check the Jenkins console output for errors.'
+            echo 'FAILED: Check the Jenkins Console Output.'
         }
 
         always {
